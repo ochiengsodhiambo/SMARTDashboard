@@ -34,5 +34,6 @@ docker compose exec -it superset /superset-init.sh
 
 # Create Certificate
 ```
-openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -subj "/CN=localhost" -keyout ./traefik/config/certs/cert.key -out ./traefik/config/certs/cert.crt -extensions san -config ./traefik/ssl-config.cfg
+
+
 ```
