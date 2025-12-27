@@ -1,0 +1,629 @@
+CREATE SCHEMA IF NOT EXISTS superset;
+CREATE SCHEMA IF NOT EXISTS reporting;
+CREATE  EXTENSION IF NOT EXISTS multicorn;
+
+CREATE SERVER smart_api_server
+FOREIGN DATA WRAPPER multicorn
+OPTIONS (
+    wrapper 'smart_patrol_fdw.SmartBasicAuthAPIWrapper'
+);
+
+
+--DROP FUNCTION reporting.execute_smart_query(uuid, text, date, date);
+CREATE OR REPLACE FUNCTION reporting.execute_smart_query(
+		p_query_uuid uuid,
+		p_query_type text,
+		p_start_date date,
+		p_end_date date
+	)
+	RETURNS table(json_data jsonb)
+    LANGUAGE 'plpgsql'    
+AS 
+$BODY$
+	begin
+		return query select smart_query.json_data from smart_query
+			where smart_query.query_uuid = p_query_uuid and smart_query.query_type = p_query_type and start_date = p_start_date and end_date = p_end_date;
+	end;
+$BODY$;
+
+
+
+CREATE OR REPLACE FUNCTION reporting.get_translations(
+	element uuid,
+	language uuid DEFAULT (current_setting('var.lang_uuid'::text))::uuid)
+    RETURNS text
+    LANGUAGE 'plpgsql'
+    COST 100
+    STABLE STRICT PARALLEL UNSAFE
+AS $BODY$
+declare 
+	translated_text text;
+begin
+ 	select i.value into translated_text from smart.i18n_label as i where i.element_uuid = element and i.language_uuid = language;
+	if translated_text is null then
+		-- get the translation for the default language
+		select i.value into translated_text from 
+			smart.i18n_label as i
+			left join smart.language as l on i.language_uuid = l.uuid and l.isdefault = True
+			where i.element_uuid = element;
+	end if;
+	if translated_text is null then
+		return cast(element as text);
+	end if;
+	return translated_text;
+end;
+$BODY$;
+
+
+-- DROP FUNCTION IF EXISTS reporting.translate(uuid, uuid, uuid);
+CREATE OR REPLACE FUNCTION reporting.translate(
+		my_element uuid,
+		my_ca_uuid uuid,
+		my_language uuid
+	)
+	RETURNS text
+    LANGUAGE 'plpgsql'
+    COST 100
+    STABLE STRICT PARALLEL UNSAFE
+AS $BODY$
+declare 
+	translated_text text;
+begin
+	select i.value into translated_text from smart.i18n_label as i where i.element_uuid = my_element and i.language_uuid = my_language;
+	if translated_text is null then
+		-- get the translation for the default language
+		select i.value into translated_text from 
+			smart.i18n_label as i
+			left join smart.language as l on i.language_uuid = l.uuid and l.isdefault = True
+			where i.element_uuid = my_element;
+	end if;
+	if translated_text is null then
+		return cast(my_element as text);
+	end if;
+	return translated_text;
+end;
+$BODY$;
+
+
+
+-- DROP FUNCTION IF EXISTS reporting.translate(uuid, varchar, varchar);
+CREATE OR REPLACE FUNCTION reporting.translate(
+		my_element uuid,
+		my_ca_uuid varchar,
+		my_language varchar
+	)
+	RETURNS text
+    LANGUAGE 'plpgsql'
+    COST 100
+    STABLE STRICT PARALLEL UNSAFE
+AS $BODY$
+declare 
+	translated_text text;
+begin
+	select i.value into translated_text from smart.i18n_label as i where i.element_uuid = my_element and i.language_uuid = my_language::uuid;
+	if translated_text is null then
+		-- get the translation for the default language
+		select i.value into translated_text from 
+			smart.i18n_label as i
+			left join smart.language as l on i.language_uuid = l.uuid and l.isdefault = True
+			where i.element_uuid = my_element;
+	end if;
+	if translated_text is null then
+		return cast(my_element as text);
+	end if;
+	return translated_text;
+end;
+$BODY$;
+
+
+
+
+
+--ALTER FUNCTION reporting.get_translations(uuid, varchar)7
+--    OWNER TO lionrangernaconnect;
+
+CREATE OR REPLACE FUNCTION reporting.translate(
+		my_element uuid,
+		my_ca_uuid uuid
+	)
+	RETURNS text
+    LANGUAGE 'plpgsql'
+    COST 100
+    STABLE STRICT PARALLEL UNSAFE
+AS $BODY$
+
+declare 
+	my_language uuid;
+begin
+	-- Select the default language from that CA
+	select uuid::text into my_language from smart.language where smart.language.ca_uuid = my_ca_uuid and isdefault = True;
+
+    return reporting.translate(my_element, my_ca_uuid, my_language);
+end;
+$BODY$;
+
+
+
+CREATE OR REPLACE FUNCTION reporting.translate(
+		my_element uuid,
+		my_ca_uuid varchar
+	)
+	RETURNS text
+    LANGUAGE 'plpgsql'
+    COST 100
+    STABLE STRICT PARALLEL UNSAFE
+AS $BODY$
+
+declare 
+	my_language text;
+begin
+	-- Select the default language from that CA
+	select uuid::text into my_language from smart.language where smart.language.ca_uuid = my_ca_uuid::uuid and isdefault = True;
+
+    return reporting.translate(my_element, my_ca_uuid, my_language::text);
+end;
+$BODY$;
+
+CREATE OR REPLACE FUNCTION reporting.get_attribute(
+		attributes 		jsonb,
+		name			text,
+		default_value	text
+	)
+	RETURNS text
+    LANGUAGE 'plpgsql'
+    COST 100
+    STABLE STRICT PARALLEL UNSAFE
+AS $BODY$
+declare 
+	return_value text;
+begin
+	select attributes->>name into return_value;
+	
+	if return_value is null then
+		return default_value;
+	end if;
+	return return_value;
+end;
+$BODY$;
+
+
+
+CREATE OR REPLACE VIEW reporting.v_ca
+ AS
+ 	SELECT 
+	 	uuid AS ca_uuid, 
+	 	id as id, 
+	 	name || ' (' || id || ')' as CA_Name
+	FROM 
+		smart.conservation_area;
+
+
+
+create or replace view reporting.v_employee AS
+    select 
+        smart.employee.uuid as employee_uuid,
+        reporting.v_ca.ca_uuid as ca_uuid,
+		reporting.v_ca.ca_name as ca_name,
+        smart.employee.givenname || ' ' || smart.employee.familyname || '(' || smart.employee.id || ')' as employee_name,
+        smart.employee.givenname,
+        smart.employee.familyname,
+        smart.employee.startemploymentdate,
+        smart.employee.endemploymentdate,
+        smart.employee.agency_uuid,
+        smart.employee.rank_uuid,
+		jsonb_build_object(
+							'employee_uuid', smart.employee.uuid,
+							'id', smart.employee.id,
+							'givenname', smart.employee.givenname,
+							'familyname', smart.employee.familyname,
+							'agency_uuid', smart.employee.agency_uuid,
+							'rank_uuid', smart.employee.rank_uuid,
+							'name', smart.employee.givenname || ' ' || smart.employee.familyname || '(' || smart.employee.id || ')'
+                    	)::jsonb as json_employee
+    from smart.employee 
+	join reporting.v_ca on reporting.v_ca.ca_uuid = smart.employee.ca_uuid;
+
+
+
+
+CREATE OR REPLACE VIEW reporting.v_patrol_legs
+AS
+
+SELECT 
+	ca.uuid as ca_uuid,
+	ca.name || ' (' || ca.id || ')' as CA_Name,
+	--cpl.ct_device_id as Device_ID,
+	p.uuid as patrol_uuid,
+	p.id as Patrol_ID, 
+	p.start_date as patrol_start_date, 
+	p.end_date  as patrol_end_date, 
+	p.station_uuid as Station_UUID,
+	p.team_uuid as Team_UUID,
+	pl.mandate_uuid as Mandate_UUID,
+	
+	pl.uuid as patrol_leg_uuid,
+	pl.id as patrol_leg_id,
+	
+	min(pld.patrol_day + pld.start_time) as patrol_leg_start,
+	max(pld.patrol_day + pld.end_time) as patrol_leg_end,
+	
+	count(distinct pld.uuid) as Patrol_leg_Day_Count, 
+	count(distinct plm.employee_uuid) as Employee_Count,
+	--e.uuid as employee_uuid, 
+	--min(e.givenname) as givenname, 
+	--min(e.familyname) as familyname, 
+	--plm.is_leader,
+	min(e.givenname || ' ' || e.familyname || '(' || e.id || ')') as patrol_leader,
+	min(e.givenname || ' ' || e.familyname) as patrol_leader_short,
+	min(e.id) as employee_id,
+	--min('John' || ' ' || 'Doe' || '(' || e.id || ')') as employee_name,
+	sum(t.distance) as distance,
+	sum(distinct pld.end_time - pld.start_time) as duration,
+	--min(distinct pld.start_time), 
+	--max(distinct pld.end_time),
+	--public.ST_Union(distinct t.geometry) as geometry,
+	--min(reporting.get_translations(pt.uuid)) as TransportType
+	pt.uuid as TransportType_UUID
+	
+FROM smart.patrol_leg AS pl
+	JOIN smart.patrol AS p ON pl.patrol_uuid = p.uuid
+	JOIN smart.patrol_leg_day AS pld ON pld.patrol_leg_uuid = pl.uuid
+	JOIN smart.conservation_area AS ca ON p.ca_uuid = ca.uuid
+	JOIN smart.patrol_leg_members AS plm ON plm.patrol_leg_uuid = pl.uuid and plm.is_leader = True
+	JOIN smart.employee AS e ON e.uuid = plm.employee_uuid
+	JOIN smart.track as t on t.patrol_leg_day_uuid = pld.uuid
+	JOIN smart.patrol_transport as pt on pt.uuid = pl.transport_uuid
+	--JOIN smart.ct_patrol_link as cpl on cpl.patrol_leg_uuid = pl.uuid
+	
+group by 
+	ca.uuid,
+	--cpl.ct_device_id,
+	p.uuid, 
+	pl.uuid,
+	pt.uuid,
+	e.uuid, 
+	plm.is_leader
+;
+
+create or replace view reporting.v_area_geometries 
+AS
+select 
+	reporting.v_ca.ca_uuid as CA_uuid,
+	reporting.v_ca.ca_name as CA_Name,
+	smart.area_geometries.uuid as area_geometries_uuid,
+	reporting.translate(smart.area_geometries.uuid, reporting.v_ca.ca_uuid) as area_name,
+	smart.area_geometries.area_type as area_type,
+	smart.area_geometries.keyid as keyid,
+	public.st_area(public.ST_SetSRID(public.geometry(geom), 4326)) as geometry_size,
+	public.ST_AsGeoJSON(public.st_linemerge(public.st_force2d(public.ST_SetSRID(public.geometry(geom), 4326)))::geometry)::jsonb->>'coordinates' as geometry	
+from smart.area_geometries
+	join reporting.v_ca on reporting.v_ca.ca_uuid = smart.area_geometries.ca_uuid
+where
+		public.ST_AsGeoJSON(public.st_linemerge(public.st_force2d(public.ST_SetSRID(public.geometry(geom), 4326)))::geometry)::jsonb->>'coordinates' is not null
+;
+
+
+CREATE OR REPLACE FUNCTION reporting.func_track_to_points(
+		track	bytea		
+	)
+	RETURNS text
+    LANGUAGE 'plpgsql'
+    COST 100
+    STABLE STRICT PARALLEL UNSAFE
+AS $BODY$
+declare 
+	points text;
+begin
+	select 
+		json_agg(
+			json_build_array(
+				public.ST_X((dp).geom), 
+				public.ST_Y((dp).geom)
+			)
+		) --FILTER (WHERE public.ST_X((dp).geom) != 0 and public.ST_Y((dp).geom != 0) 
+		into points
+	from 
+		public.ST_DumpPoints(public.ST_Force2d(track::public.geometry)) AS dp
+	
+	WHERE 
+		-- Filter out points that are close to (0,0) as they are probably GPS errors
+		abs(public.ST_X((dp).geom)) > 0.1 AND abs(public.ST_Y((dp).geom)) > 0.1;
+	return points;
+end;
+$BODY$;
+
+CREATE OR REPLACE VIEW reporting.v_single_line_tracks_geom AS
+SELECT
+  t.uuid               				AS track_uuid,
+  t.patrol_leg_day_uuid				AS patrol_leg_day_uuid,
+  t.distance						AS distance,
+  ST_Length((dmp).geom::geography) / 1000.0 as distance_part,
+  COALESCE((dmp).path[1], 1)       AS part_index,
+  ST_SetSRID((dmp).geom, 4326) 	AS geometry
+  
+FROM smart.track t
+CROSS JOIN LATERAL
+  ST_Dump(
+  	public.st_force2d(ST_SetSRID(ST_GeomFromEWKB(t.geometry), 4326))
+  ) AS dmp;
+
+
+--drop view reporting.v_patrol_leg_day_track;
+
+--drop materialized view reporting.v_patrol_leg_day_track;
+
+--create or replace view reporting.v_patrol_leg_day_track AS
+CREATE materialized view reporting.v_patrol_leg_day_track AS
+SELECT 
+	p.id || '-' || pl.id || '-' || pld.patrol_day as id,
+	ca.ca_uuid as ca_uuid,
+	ca.ca_name as ca_name,
+	
+	p.uuid as patrol_uuid,
+	pl.uuid as patrol_leg_uuid,
+	pld.uuid as patrol_leg_day_uuid,
+
+	p.station_uuid as station_uuid,
+	--reporting.translate(p.station_uuid, ca.ca_uuid) as Station,
+	
+	p.team_uuid as team_uuid,
+	--reporting.translate(p.team_uuid, ca.ca_uuid) as Team,
+	
+	--p.patrol_type as patrol_type,
+	p.is_armed as is_armed,
+	p.objective as objective,
+	p.comment as comment,
+	p.start_date as patrol_start_date,
+	p.end_date as patrol_end_date,
+		
+	p.id as patrol_id,
+	pl.id as patrol_leg_id,
+	
+	pld.patrol_day as patrol_leg_day,
+	pld.start_time as patrol_leg_day_starttime,
+	pld.end_time as patrol_leg_day_endtime,
+	
+	(pld.patrol_day + pld.start_time) as patrol_leg_day_start,
+	(pld.patrol_day + pld.end_time) as patrol_leg_day_end,
+
+	-- Patrol Leg Leader
+	e.employee_uuid as employee_uuid,
+	e.employee_name as Patrol_Leader,
+
+	-- Transport Type
+	pl.transport_uuid as transporttype_uuid,
+	--reporting.translate(pl.transport_uuid, ca.ca_uuid) as Transport_Type,
+	
+	-- Mandate Type
+	pl.mandate_uuid as mandate_uuid,
+	--reporting.translate(pl.mandate_uuid, ca.ca_uuid) as Mandate,
+	
+	t.track_uuid as track_uuid,
+	t.part_index as track_part_index,
+	
+	-- Covered distance
+	--t.distance as Distance,
+	t.distance_part as Distance,
+	-- Track data for Deck.GL Path Map
+	public.ST_AsGeoJSON(
+		--public.ST_Union(
+			--public.st_linefromwkb(
+				public.st_linemerge(
+					public.st_force2d(
+						public.ST_SetSRID(
+									t.geometry::geometry							
+						, 4326)
+					)
+				)
+				
+			--)
+		--)
+	)::jsonb->>'coordinates' as track,
+	
+	reporting.func_track_to_points(t.geometry) as track_points
+	
+FROM 
+	smart.patrol_leg_day as pld
+	JOIN reporting.v_single_line_tracks_geom as t on t.patrol_leg_day_uuid = pld.uuid
+	JOIN smart.patrol_leg as pl on pl.uuid = pld.patrol_leg_uuid
+	JOIN smart.patrol as p on p.uuid = pl.patrol_uuid
+	JOIN reporting.v_ca AS ca ON p.ca_uuid = ca.ca_uuid
+	JOIN smart.patrol_leg_members AS plm ON plm.patrol_leg_uuid = pl.uuid and plm.is_leader = True
+	JOIN reporting.v_employee as e ON plm.employee_uuid = e.employee_uuid
+	--left JOIN smart.area_geometries ON  public.st_within (
+	--		public.ST_SetSRID(t.geometry::geometry, 4326), 
+	--		public.ST_SetSRID(smart.area_geometries.geom::geometry, 4326)) and smart.area_geometries.area_type = 'ADMIN'
+	
+where
+	distance > 0
+	
+order by
+	p.start_date
+WITH NO DATA;
+
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS reporting.observations
+AS
+SELECT DISTINCT
+	smart.conservation_area.uuid as ca_uuid,
+	smart.conservation_area.name || ' (' || smart.conservation_area.id || ')' as CA_Name,
+	smart.wp_observation.uuid as uuid,
+	wp_observation_group.uuid::character varying AS wp_observation_group_uuid,
+	wp_observation.uuid::character varying AS wp_observation_uuid,
+    wp_observation.category_uuid AS category_uuid,
+    reporting.translate(wp_observation.category_uuid, waypoint.ca_uuid::varchar) as category,
+    waypoint.x as x,
+    waypoint.y as y,
+    waypoint.datetime AS datetime,
+    patrol.uuid AS patrol_uuid,
+    patrol.id AS patrol_id,
+	patrol.station_uuid as station_uuid,
+	patrol_leg.mandate_uuid as mandate_uuid,
+	patrol.team_uuid as team_uuid,
+    count(wp_observation.category_uuid) as category_uuid_count,
+	
+	jsonb_object_agg(
+		reporting.translate(smart.wp_observation_attributes.attribute_uuid, waypoint.ca_uuid::varchar),
+		coalesce(
+			smart.wp_observation_attributes.string_value, 
+			reporting.translate(smart.wp_observation_attributes.list_element_uuid, waypoint.ca_uuid::varchar), 
+			reporting.translate(smart.wp_observation_attributes.tree_node_uuid, waypoint.ca_uuid::varchar),
+			cast(smart.wp_observation_attributes.number_value as varchar)
+		)
+	) as attributes,
+	
+	jsonb_object_agg(
+		smart.dm_attribute.keyid,
+		coalesce(
+			smart.wp_observation_attributes.string_value, 
+			smart.wp_observation_attributes.list_element_uuid::character varying, 
+			smart.wp_observation_attributes.tree_node_uuid::character varying,
+			cast(smart.wp_observation_attributes.number_value as varchar)
+		)
+	) as attributes_raw,
+	
+	min(smart.area_geometries.uuid::character varying)::uuid as area_geometries_uuid
+FROM smart.wp_observation_group
+	JOIN smart.wp_observation ON wp_observation_group.uuid = wp_observation.wp_group_uuid
+	JOIN smart.waypoint ON waypoint.uuid = wp_observation_group.wp_uuid
+	JOIN smart.patrol_waypoint ON waypoint.uuid = patrol_waypoint.wp_uuid
+	JOIN smart.patrol_leg_day ON patrol_waypoint.leg_day_uuid = patrol_leg_day.uuid
+	JOIN smart.patrol_leg ON patrol_leg_day.patrol_leg_uuid = patrol_leg.uuid
+	JOIN smart.patrol ON patrol_leg.patrol_uuid = patrol.uuid
+	JOIN smart.conservation_area ON patrol.ca_uuid = conservation_area.uuid
+	JOIN smart.wp_observation_attributes ON wp_observation_attributes.observation_uuid = wp_observation.uuid
+	JOIN smart.dm_attribute ON wp_observation_attributes.attribute_uuid = smart.dm_attribute.uuid
+	JOIN smart.dm_category on dm_category.uuid = wp_observation.category_uuid
+	left JOIN smart.area_geometries ON  public.st_within (public.ST_SetSRID(public.ST_Point(waypoint.x,waypoint.y), 4326), public.ST_SetSRID(smart.area_geometries.geom::geometry, 4326))
+		
+WHERE 
+	smart.area_geometries.area_type <> 'ADMIN'
+group by 
+	smart.conservation_area.uuid,
+	smart.conservation_area.name,
+	smart.conservation_area.id,
+	waypoint.ca_uuid,
+	waypoint.uuid,
+	wp_observation.uuid,
+	wp_observation_group.uuid,
+	wp_observation.category_uuid,
+	patrol.uuid,
+	patrol_leg.uuid
+
+WITH NO DATA;
+
+
+CREATE MATERIALIZED VIEW IF NOT EXISTS reporting.patrols
+AS
+SELECT 
+	-- CA data
+	ca.ca_uuid as ca_uuid,
+	ca.ca_name as CA_Name,
+	
+	-- Device ID that collected the data
+	cpl.ct_device_id as Device_ID,
+	
+	-- Patrol ID
+	p.uuid as patrol_uuid,
+	p.id as Patrol_ID, 
+	
+	-- Calculate the start and end time of the patrol from the patrol_leg_day data
+	min(pld.patrol_day + pld.start_time) as patrol_start,
+	max(pld.patrol_day + pld.end_time) as patrol_end,
+	
+	-- Number of Patrol Legs
+	count(distinct pl.uuid) as Patrol_Leg_Count, 
+	-- Number of Patrol Days
+	count(distinct pld.uuid) as Patrol_leg_Day_Count, 
+	-- Total Number of Employees being part in any of the Patrol Legs
+	--count(distinct plm.employee_uuid) as Employee_Count,
+	-- Covered distance
+	sum(distinct t.distance) as Distance,
+	-- Duration of the Patrol derived from the sum of all patrol_leg_days
+	sum(distinct pld.end_time - pld.start_time) as duration,
+	-- Sum of the rest minutes
+	sum(distinct pld.rest_minutes) as rest_minutes,
+	-- Number of different Transport Types
+	count(distinct pl.transport_uuid) as transporttypes,
+
+	-- Detailed Patrol Leg Data in JSON format
+	json_agg(DISTINCT
+        jsonb_build_object(
+            'uuid', pl.uuid,
+            'start_date', pl.start_date,
+            'end_date', pl.end_date,
+			'transport_uuid', pl.transport_uuid,
+			'mandate_uuid', pl.mandate_uuid,
+			
+			'employees', (
+				SELECT json_agg(DISTINCT
+						jsonb_build_object(
+							'employee_uuid', employee_uuid,
+							'is_leader', is_leader,
+							'is_pilot', is_pilot,
+							'id', e.id,
+							'givenname', e.givenname,
+							'familyname', e.familyname,
+							'name', e.givenname || ' ' || e.familyname || '(' || e.id || ')'
+                    	)
+					) 
+				FROM smart.patrol_leg_members as plm JOIN smart.employee as e ON plm.employee_uuid = e.uuid
+				WHERE plm.patrol_leg_uuid = pl.uuid
+					
+			),
+			
+            'patrol_leg_days', (
+                    SELECT json_agg(DISTINCT
+                        jsonb_build_object(
+                            'uuid', pld.uuid,
+                            'patrol_day', pld.patrol_day,
+                            'start_time', pld.start_time,
+							'end_time', pld.end_time,
+							'rest_minutes', coalesce(rest_minutes,0),
+							'distance', t.distance
+							-- ,'track', public.ST_AsGeoJSON(public.st_linefromwkb(public.st_linemerge(public.st_force2d(t.geometry))))::jsonb->>'coordinates'
+                        )
+                    )
+                    FROM smart.patrol_leg_day pld JOIN smart.track as t on t.patrol_leg_day_uuid = pld.uuid
+                    WHERE pld.patrol_leg_uuid = pl.uuid
+                )
+			
+        )
+    )::jsonb AS patrol_legs
+	-- ,
+
+	-- public.ST_AsGeoJSON(public.ST_Union(public.st_linefromwkb(public.st_linemerge(public.st_force2d(t.geometry)))))::jsonb->>'coordinates' as fulltrack,
+	-- public.ST_AsGeoJSON(
+	-- 	public.ST_Union(
+	-- 		public.st_linefromwkb(
+	-- 			public.st_linemerge(
+	-- 				public.st_force2d(
+	-- 					public.ST_SetSRID(
+	-- 						public.geometry(t.geometry), 4326
+	-- 					)
+	-- 				)
+	-- 			)
+	-- 		)
+	-- 	)
+	-- )::jsonb->>'coordinates' as fulltrack2
+	
+FROM 
+	smart.patrol AS p
+	JOIN smart.patrol_leg AS pl ON pl.patrol_uuid = p.uuid
+	JOIN smart.patrol_leg_day AS pld ON pld.patrol_leg_uuid = pl.uuid
+	JOIN reporting.v_ca AS ca ON p.ca_uuid = ca.ca_uuid
+	--JOIN smart.patrol_leg_members AS plm ON plm.patrol_leg_uuid = pl.uuid
+	JOIN smart.track as t on t.patrol_leg_day_uuid = pld.uuid
+	JOIN smart.ct_patrol_link as cpl on cpl.patrol_leg_uuid = pl.uuid
+	
+--where
+--	public.ST_AsGeoJSON(public.st_linefromwkb(public.st_linemerge(public.st_force2d(public.ST_SetSRID(public.geometry(t.geometry), 4326))))))::jsonb->>'coordinates' is not null
+
+	
+group by 
+	ca.ca_uuid, ca.ca_name,
+	cpl.ct_device_id, 
+	p.uuid 
+--limit 10
+ WITH NO DATA
+;

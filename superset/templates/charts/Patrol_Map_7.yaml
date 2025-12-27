@@ -1,0 +1,51 @@
+slice_name: Patrol Map
+description: null
+certified_by: null
+certification_details: null
+viz_type: deck_geojson
+params:
+  datasource: 2__table
+  viz_type: deck_geojson
+  slice_id: 7
+  geojson: geojson
+  row_limit: 10000
+  filter_nulls: true
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: patrol_start_date
+  mapbox_style: mapbox://styles/mapbox/outdoors-v9
+  viewport:
+    bearing: 0
+    latitude: 31.222656842808707
+    longitude: 6.85236157047845
+    pitch: 0
+    zoom: 1
+  autozoom: true
+  fill_color_picker:
+    a: 1
+    b: 135
+    g: 122
+    r: 0
+  stroke_color_picker:
+    a: 1
+    b: 135
+    g: 122
+    r: 0
+  filled: true
+  extruded: true
+  line_width: 1
+  line_width_unit: pixels
+  js_columns: []
+  extra_form_data: {}
+  dashboards:
+  - 2
+query_context: '{"datasource":{"id":2,"type":"table"},"force":false,"queries":[{"filters":[{"col":"patrol_start_date","op":"TEMPORAL_RANGE","val":"No
+  filter"}],"extras":{"having":"","where":""},"applied_time_extras":{},"columns":[],"metrics":[],"annotation_layers":[],"row_limit":10000,"series_limit":0,"order_desc":true,"url_params":{},"custom_params":{},"custom_form_data":{}}],"form_data":{"datasource":"2__table","viz_type":"deck_geojson","slice_id":7,"geojson":"geojson","row_limit":10000,"filter_nulls":true,"adhoc_filters":[{"clause":"WHERE","comparator":"No
+  filter","expressionType":"SIMPLE","operator":"TEMPORAL_RANGE","subject":"patrol_start_date"}],"mapbox_style":"mapbox://styles/mapbox/outdoors-v9","viewport":{"bearing":0,"latitude":31.222656842808707,"longitude":6.85236157047845,"pitch":0,"zoom":1},"autozoom":true,"fill_color_picker":{"a":1,"b":135,"g":122,"r":0},"stroke_color_picker":{"a":1,"b":135,"g":122,"r":0},"filled":true,"extruded":true,"line_width":1,"line_width_unit":"pixels","js_columns":[],"extra_form_data":{},"dashboards":[2],"force":false,"result_format":"json","result_type":"full"},"result_format":"json","result_type":"full"}'
+cache_timeout: null
+uuid: 1647e0fc-4cc9-4734-815c-af318194c998
+version: 1.0.0
+dataset_uuid: f9510463-2c82-4d2d-811e-14119a3288c3

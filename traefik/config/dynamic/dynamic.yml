@@ -1,0 +1,25 @@
+
+http:
+  middlewares:
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
+        permanent: true
+        port: "443"
+
+    waf:
+        plugin:
+          traefik-modsecurity-plugin:
+            modSecurityUrl: http://waf:8080
+            maxBodySize:    10485760
+            jailEnabled:    True
+            JailTimeDurationSecs: 60
+            badRequestsThresholdCount: 1
+            badRequestsThresholdPeriodSecs: 60
+
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: certs/cert.crt
+        keyFile: certs/cert.key

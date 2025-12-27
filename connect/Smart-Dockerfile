@@ -1,0 +1,54 @@
+#FROM tomcat:9-jdk21-temurin 
+#FROM tomcat:9-jdk21-correto
+FROM tomcat:9-jre21-temurin-jammy
+
+LABEL description = "SMART Connect"
+LABEL version = "8.1.1"
+LABEL org.opencontainers.image.authors="oadolph@smartconservationsoftware.org"
+
+
+RUN apt -y update \
+    && apt -y upgrade \
+    # Create Smart Directory structure
+    && mkdir /smart \
+    && mkdir /smart/filestore \
+    && mkdir /smart/filestore/uploads \
+    && mkdir /smart/filestore/dataqueue \
+    && mkdir /smart/filestore/caexport \
+    && mkdir /smart/filestore/ctpackages \
+    && mkdir /smart/filestore/temp \   
+    # Install Openssl 
+    && apt-get -y install openssl \
+    # Install SWT Libraries
+    #&& apt-get -y install libswt-gtk-4-jni libswt-gtk-4-java \ 
+    # Set Tomcat parameter to use env variables for configuration
+    && echo org.apache.tomcat.util.digester.PROPERTY_SOURCE=org.apache.tomcat.util.digester.EnvironmentPropertySource >> /usr/local/tomcat/conf/catalina.properties 
+    
+COPY *.jar /usr/local/tomcat/lib/
+
+# Copy Server.xml
+COPY ./server.xml /usr/local/tomcat/conf/
+COPY ./ssl-config.cfg ./ssl-config.cfg
+RUN openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -subj "/CN=smart-tomcat" -keyout /usr/local/tomcat/conf/privkey.pem -out /usr/local/tomcat/conf/cert.pem \
+    -extensions san \
+    -config ./ssl-config.cfg
+
+#ARG JAVA_TOOL_OPTIONS="-Xms1g -Xmx2g"
+ENV JAVA_TOOL_OPTIONS=$JAVA_TOOL_OPTIONS
+ENV JAVA_OPTS="-Djava.library.path=/usr/lib/jni:/usr/local/lib/swt"
+
+COPY server.war /usr/local/tomcat/webapps/server.war
+
+#ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=80 -XX:StartFlightRecording=name=background,maxsize=100"
+#ENV JAVA_TOOL_OPTIONS="-Xms1g -Xmx2g"
+#ENV JAVA_TOOL_OPTIONS="-Xms812m -Xmx1g"
+# Flightrecorder
+#ENV JAVA_TOOL_OPTIONS="-Xms1g -Xmx2g -XX:+FlightRecorder -XX:StartFlightRecording=filename=/tmp/flightrecorder/recording.jfr,duration=60m,settings=profile -XX:FlightRecorderOptions=stackdepth=128"
+
+# Define the volume
+VOLUME /smart
+
+# Define the two exposed ports:
+#EXPOSE 8009/tcp
+EXPOSE 8080/tcp
+EXPOSE 8443/tcp

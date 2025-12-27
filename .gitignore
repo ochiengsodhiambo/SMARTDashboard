@@ -1,0 +1,33 @@
+cat <<EOF > .gitignore
+# Docker
+*.env
+.env
+.env.*
+docker-data/
+data/
+volumes/
+
+# Superset
+superset_home/
+superset_config.py
+superset.db
+
+# Postgres
+postgres/data/
+*.sql
+
+# SSL / secrets
+*.key
+*.crt
+*.pem
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Vendor / build artifacts
+connect/server.war
+connect/*.jar
+
+EOF

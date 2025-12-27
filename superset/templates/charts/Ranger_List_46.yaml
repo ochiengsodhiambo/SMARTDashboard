@@ -1,0 +1,117 @@
+slice_name: Ranger List
+description: null
+certified_by: null
+certification_details: null
+viz_type: table
+params:
+  datasource: 21__table
+  viz_type: table
+  slice_id: 46
+  query_mode: aggregate
+  groupby:
+  - employee_name_short
+  temporal_columns_lookup:
+    patrol_start_date: true
+    patrol_end_date: true
+    patrol_leg_start: true
+    patrol_leg_end: true
+  metrics:
+  - duration_days
+  - distance
+  - aggregate: null
+    column: null
+    datasourceWarning: false
+    expressionType: SQL
+    hasCustomLabel: true
+    label: Number of Patrols
+    optionName: metric_y6ahrjrhxl_simfsq6n9u
+    sqlExpression: count(distinct patrol_id)
+  - aggregate: null
+    column: null
+    datasourceWarning: false
+    expressionType: SQL
+    hasCustomLabel: true
+    label: Average Distance per Patrol
+    optionName: metric_2s473vjiiic_c6mnez56tcn
+    sqlExpression: sum(distance)/count(distinct patrol_id)
+  - aggregate: null
+    column: null
+    datasourceWarning: false
+    expressionType: SQL
+    hasCustomLabel: true
+    label: Average Duration
+    optionName: metric_tuutmu79fng_jp98kxbi7dj
+    sqlExpression: sum(duration)/count(distinct patrol_id)
+  - speed
+  all_columns: []
+  percent_metrics: []
+  adhoc_filters:
+  - clause: WHERE
+    comparator: No filter
+    expressionType: SIMPLE
+    operator: TEMPORAL_RANGE
+    subject: patrol_start_date
+  order_by_cols: []
+  order_desc: true
+  row_limit: 1000
+  server_page_length: 10
+  table_timestamp_format: smart_date
+  include_search: true
+  allow_rearrange_columns: true
+  allow_render_html: true
+  show_cell_bars: true
+  align_pn: false
+  color_pn: true
+  comparison_color_scheme: Green
+  conditional_formatting:
+  - colorScheme: '#ACE1C4'
+    column: distance
+    operator: "\u2265"
+    targetValue: 500
+  comparison_type: values
+  extra_form_data: {}
+  dashboards:
+  - 31
+query_context: "{\"datasource\":{\"id\":21,\"type\":\"table\"},\"force\":false,\"\
+  queries\":[{\"filters\":[{\"col\":\"patrol_start_date\",\"op\":\"TEMPORAL_RANGE\"\
+  ,\"val\":\"No filter\"}],\"extras\":{\"having\":\"\",\"where\":\"\"},\"applied_time_extras\"\
+  :{},\"columns\":[\"employee_name_short\"],\"metrics\":[\"duration_days\",\"distance\"\
+  ,{\"aggregate\":null,\"column\":null,\"datasourceWarning\":false,\"expressionType\"\
+  :\"SQL\",\"hasCustomLabel\":true,\"label\":\"Number of Patrols\",\"optionName\"\
+  :\"metric_y6ahrjrhxl_simfsq6n9u\",\"sqlExpression\":\"count(distinct patrol_id)\"\
+  },{\"aggregate\":null,\"column\":null,\"datasourceWarning\":false,\"expressionType\"\
+  :\"SQL\",\"hasCustomLabel\":true,\"label\":\"Average Distance per Patrol\",\"optionName\"\
+  :\"metric_2s473vjiiic_c6mnez56tcn\",\"sqlExpression\":\"sum(distance)/count(distinct\
+  \ patrol_id)\"},{\"aggregate\":null,\"column\":null,\"datasourceWarning\":false,\"\
+  expressionType\":\"SQL\",\"hasCustomLabel\":true,\"label\":\"Average Duration\"\
+  ,\"optionName\":\"metric_tuutmu79fng_jp98kxbi7dj\",\"sqlExpression\":\"sum(duration)/count(distinct\
+  \ patrol_id)\"},\"speed\"],\"orderby\":[[\"duration_days\",false]],\"annotation_layers\"\
+  :[],\"row_limit\":1000,\"series_limit\":0,\"order_desc\":true,\"url_params\":{},\"\
+  custom_params\":{},\"custom_form_data\":{},\"post_processing\":[],\"time_offsets\"\
+  :[]}],\"form_data\":{\"datasource\":\"21__table\",\"viz_type\":\"table\",\"slice_id\"\
+  :46,\"query_mode\":\"aggregate\",\"groupby\":[\"employee_name_short\"],\"temporal_columns_lookup\"\
+  :{\"patrol_start_date\":true,\"patrol_end_date\":true,\"patrol_leg_start\":true,\"\
+  patrol_leg_end\":true},\"metrics\":[\"duration_days\",\"distance\",{\"aggregate\"\
+  :null,\"column\":null,\"datasourceWarning\":false,\"expressionType\":\"SQL\",\"\
+  hasCustomLabel\":true,\"label\":\"Number of Patrols\",\"optionName\":\"metric_y6ahrjrhxl_simfsq6n9u\"\
+  ,\"sqlExpression\":\"count(distinct patrol_id)\"},{\"aggregate\":null,\"column\"\
+  :null,\"datasourceWarning\":false,\"expressionType\":\"SQL\",\"hasCustomLabel\"\
+  :true,\"label\":\"Average Distance per Patrol\",\"optionName\":\"metric_2s473vjiiic_c6mnez56tcn\"\
+  ,\"sqlExpression\":\"sum(distance)/count(distinct patrol_id)\"},{\"aggregate\":null,\"\
+  column\":null,\"datasourceWarning\":false,\"expressionType\":\"SQL\",\"hasCustomLabel\"\
+  :true,\"label\":\"Average Duration\",\"optionName\":\"metric_tuutmu79fng_jp98kxbi7dj\"\
+  ,\"sqlExpression\":\"sum(duration)/count(distinct patrol_id)\"},\"speed\"],\"all_columns\"\
+  :[],\"percent_metrics\":[],\"adhoc_filters\":[{\"clause\":\"WHERE\",\"comparator\"\
+  :\"No filter\",\"expressionType\":\"SIMPLE\",\"operator\":\"TEMPORAL_RANGE\",\"\
+  subject\":\"patrol_start_date\"}],\"order_by_cols\":[],\"order_desc\":true,\"row_limit\"\
+  :1000,\"server_page_length\":10,\"table_timestamp_format\":\"smart_date\",\"include_search\"\
+  :true,\"allow_rearrange_columns\":true,\"allow_render_html\":true,\"show_cell_bars\"\
+  :true,\"align_pn\":false,\"color_pn\":true,\"comparison_color_scheme\":\"Green\"\
+  ,\"conditional_formatting\":[{\"colorScheme\":\"#ACE1C4\",\"column\":\"distance\"\
+  ,\"operator\":\"\u2265\",\"targetValue\":500}],\"comparison_type\":\"values\",\"\
+  extra_form_data\":{},\"dashboards\":[31],\"force\":false,\"result_format\":\"json\"\
+  ,\"result_type\":\"full\"},\"result_format\":\"json\",\"result_type\":\"full\"}"
+cache_timeout: null
+uuid: 704251c8-e66e-48da-b27a-5d6a56e00630
+version: 1.0.0
+dataset_uuid: 05dc5ed0-671b-4a4d-8a3f-01c1b05951f7

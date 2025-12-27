@@ -1,0 +1,102 @@
+dashboard_title: Patrol Maps
+description: null
+css: null
+slug: null
+certified_by: null
+certification_details: null
+published: false
+uuid: 29d686af-4474-4442-a06f-e71d0beb0698
+metadata:
+  native_filter_configuration:
+  - id: NATIVE_FILTER-DMNwZYpmEv-R7hjr2Y0NA
+    controlValues:
+      enableEmptyFilter: false
+    name: Dates
+    filterType: filter_time
+    targets:
+    - {}
+    defaultDataMask:
+      extraFormData:
+        time_range: previous calendar week
+      filterState:
+        value: previous calendar week
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+  - id: NATIVE_FILTER-90cTcwwCeVFH5-nVqEED2
+    controlValues:
+      enableEmptyFilter: false
+      defaultToFirstItem: false
+      multiSelect: true
+      searchAllOptions: false
+      inverseSelection: false
+    name: Patrol Leader
+    filterType: filter_select
+    targets:
+    - column:
+        name: patrol_leader
+      datasetUuid: f9510463-2c82-4d2d-811e-14119a3288c3
+    defaultDataMask:
+      extraFormData: {}
+      filterState: {}
+      ownState: {}
+    cascadeParentIds: []
+    scope:
+      rootPath:
+      - ROOT_ID
+      excluded: []
+    type: NATIVE_FILTER
+    description: ''
+  color_scheme_domain: []
+  shared_label_colors: []
+  map_label_colors: {}
+  label_colors: {}
+position:
+  DASHBOARD_VERSION_KEY: v2
+  ROOT_ID:
+    children:
+    - GRID_ID
+    id: ROOT_ID
+    type: ROOT
+  GRID_ID:
+    children:
+    - ROW-N-50LHVMXJ
+    id: GRID_ID
+    parents:
+    - ROOT_ID
+    type: GRID
+  HEADER_ID:
+    id: HEADER_ID
+    meta:
+      text: Patrol Maps
+    type: HEADER
+  ROW-N-50LHVMXJ:
+    children:
+    - CHART-LN7KT4ZN
+    id: ROW-N-50LHVMXJ
+    meta:
+      '0': ROOT_ID
+      background: BACKGROUND_TRANSPARENT
+    type: ROW
+    parents:
+    - ROOT_ID
+    - GRID_ID
+  CHART-LN7KT4ZN:
+    children: []
+    id: CHART-LN7KT4ZN
+    meta:
+      chartId: 7
+      height: 50
+      sliceName: Patrol Map
+      uuid: 1647e0fc-4cc9-4734-815c-af318194c998
+      width: 4
+    type: CHART
+    parents:
+    - ROOT_ID
+    - GRID_ID
+    - ROW-N-50LHVMXJ
+version: 1.0.0

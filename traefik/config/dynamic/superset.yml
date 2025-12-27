@@ -1,0 +1,23 @@
+# http:
+
+#   services:
+#     superset:
+#       loadBalancer:
+#         servers:
+#           - url: "http://superset:8088/health"
+#         healthCheck:
+#           path: "/"
+#           interval: "60s"
+#           timeout: "5s"
+#           #healthyThreshold: 3
+#           #unhealthyThreshold: 3
+
+#   routers:
+#     superset:
+#       rule: "Host(`localhost`) && PathPrefix(`/`)"
+#       service: superset
+#       tls:
+#         certresolver: myresolver
+#       middlewares:
+#         - redirect-to-https@file
+#         - waf@file

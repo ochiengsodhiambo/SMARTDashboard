@@ -1,0 +1,14 @@
+database_name: SMART
+sqlalchemy_uri: postgresql+psycopg2://smart:mysecretpassword@smartdb:5432/connect
+cache_timeout: null
+expose_in_sqllab: true
+allow_run_async: false
+allow_ctas: false
+allow_cvas: false
+allow_dml: false
+allow_csv_upload: false
+extra:
+  allows_virtual_table_explore: true
+impersonate_user: false
+uuid: 3381093c-cbd0-49ce-acfa-a1cf1226949e
+version: 1.0.0

@@ -1,0 +1,48 @@
+#FROM apache/superset:latest
+#FROM apache/superset:4.1.2
+FROM apache/superset:5.0.0
+#FROM apache/superset:6.0.0rc2
+
+USER root
+
+# Install envsubst
+RUN apt-get update && \
+    apt-get install -y gettext-base && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Nur Wheels akzeptieren (kein Kompilieren), feste Version, längerer Timeout
+#RUN set -eux; \
+#    python -m pip install --no-cache-dir --upgrade pip setuptools wheel 
+    # && \
+    #python -m pip install --no-cache-dir psycopg2-binary
+      
+      # RUN pip install psycopg2-binary
+# RUN pip install prophet
+ENV VIRTUAL_ENV=/app/.venv
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+RUN set -eux; \
+    "$VIRTUAL_ENV/bin/python" -m ensurepip --upgrade; \
+    "$VIRTUAL_ENV/bin/python" -m pip install --no-cache-dir --upgrade pip setuptools wheel; \
+    "$VIRTUAL_ENV/bin/python" -m pip install --no-cache-dir "psycopg2-binary==2.9.9" && \
+    "$VIRTUAL_ENV/bin/python" -m pip install --no-cache-dir pillow && \
+    "$VIRTUAL_ENV/bin/python" -m pip install --no-cache-dir flask_cors
+
+
+#ENV ADMIN_USERNAME $ADMIN_USERNAME
+#ENV ADMIN_EMAIL $ADMIN_EMAIL
+#ENV ADMIN_PASSWORD $ADMIN_PASSWORD
+#ENV SUPERSET_DATABASE_URI $SUPERSET_DATABASE_URI
+#ENV SUPERSET_DATABASE_URI "postgresql+psycopg2://smart:mysecretpassword@smartdb:5432/connect?options=-csearch_path=superset"
+
+COPY --chown=superset:superset --chmod=755 ./superset-init.sh /superset-init.sh
+COPY --chown=superset:superset --chmod=755 ./import-templates.sh /app/import-templates.sh
+
+COPY superset_config.py /app/
+ENV SUPERSET_CONFIG_PATH=/app/superset_config.py
+
+USER superset
+
+EXPOSE 8088
+#ENTRYPOINT [ "/superset-init.sh" ]
+ENTRYPOINT [ "/usr/bin/run-server.sh" ]

@@ -1,0 +1,22 @@
+# http:
+#   services:
+#     smart-tomcat:
+#       loadBalancer:
+#         servers:
+#           - url: "https://smart-tomcat:8443/server"
+#         healthCheck:
+#           path: "/server/connect/home"
+#           interval: "60s"
+#           timeout: "5s"
+#           #healthyThreshold: 3
+#           #unhealthyThreshold: 3
+
+#   routers:
+#     smart-tomcat:
+#       rule: "Host(`localhost`) && PathPrefix(`/server`)"
+#       service: smart-tomcat
+#       tls:
+#         certresolver: myresolver
+#       middlewares:
+#         - redirect-to-https@file
+#         - waf@file
